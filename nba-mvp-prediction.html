@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Predicting the NBA MVP · Benjamin Cotton</title>
+<meta name="description" content="A machine learning project that predicts NBA MVP vote share from player and team stats. The best model picked 9 of the last 10 MVPs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="mark" href="index.html">Ben<span>.</span>Cotton</a>
+    <ul>
+      <li><a class="link" href="index.html#about">About</a></li>
+      <li><a class="link" href="index.html#work">Work</a></li>
+      <li><a class="link" href="index.html#resume">Resume</a></li>
+      <li><a class="link" href="index.html#contact">Contact</a></li>
+    </ul>
+  </div>
+</nav>
+<main>
+  <section class="detail-hero">
+    <div class="wrap" style="display:flex;flex-direction:column;gap:20px">
+      <a class="back" href="index.html#work">← All projects</a>
+      <p class="slate"><span class="dot"></span>Machine Learning · Portfolio project</p>
+      <h1>Predicting the NBA MVP</h1>
+      <p class="lede">Every year people argue about who deserves MVP. I wanted to see if a model could settle it using only stats. My best model picked 9 of the last 10 MVPs.</p>
+      <dl class="meta"><div><dt>Role</dt><dd>Solo</dd></div><div><dt>Course</dt><dd>INFO 4604, machine learning</dd></div><div><dt>Tools</dt><dd>Python, pandas, scikit-learn, matplotlib, Google Colab</dd></div><div><dt>Date</dt><dd>Fall 2026</dd></div></dl>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap two-col">
+      <div><h2>The question</h2></div>
+      <div>
+        <p><strong>Which stats actually line up with how voters pick the MVP, and can a model predict the winner from numbers alone?</strong></p>
+        <p>The debate is always the same. Should it go to the best player, the best player on the best team, or the guy with the biggest numbers? This project tests those arguments with data instead of opinions.</p>
+        <div class="stats">
+          <div class="stat"><b>9 / 10</b><span>MVPs picked correctly, 2013–2022</span></div>
+          <div class="stat"><b>0.72</b><span>Test R² on vote share</span></div>
+          <div class="stat"><b>18,288</b><span>Player-seasons, 1980–2022</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap two-col">
+      <div><h2>Data</h2></div>
+      <div>
+        <p>Every NBA player-season from 1980 to 2022, originally from Basketball-Reference. I combined player stats, advanced stats, team records, and MVP voting into one CSV with 60 columns.</p>
+        <p>The thing I'm predicting is <strong>MVP vote share</strong>: the voting points a player got divided by the most he could have gotten. It runs from 0 (no votes) to 1 (unanimous). Highest share wins.</p>
+        <p>I started at 1980 because that's when the three-point line showed up. I also removed the column for each player's voting rank, since it would hand the model the answer.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap two-col">
+      <div><h2>Process</h2></div>
+      <div>
+        <figure><div class="frame"><img src="mvp-imbalance.png" alt="Bar chart on a log scale: 17,591 player-seasons with no MVP votes, 697 with votes, 129 top 3 finishes, and 43 MVP winners." loading="lazy"></div>
+          <figcaption>Only 43 of 18,288 player-seasons won MVP</figcaption></figure>
+        <ul class="points">
+          <li><strong>Dealt with a huge class imbalance.</strong> MVPs are 0.2% of the data, so a model could guess "no" every time and be 99.8% accurate. Instead I kept only the 697 players who got votes and predicted their vote share.</li>
+          <li><strong>Removed outliers.</strong> I dropped 10 players who missed over 40% of their team's games but still got a token vote, like Michael Jordan's 17-game comeback in 1995. No MVP winners were cut.</li>
+          <li><strong>Filled missing values</strong> based on why they were missing. Blank 3P% meant zero attempts, so 0. Games started wasn't tracked in 1980–81, so I used games played.</li>
+          <li><strong>Encoded and trimmed features.</strong> One-hot encoded position and conference, then dropped one stat from any pair correlated above 0.9.</li>
+          <li><strong>Split by season, not randomly.</strong> Trained on 1980–2012 and tested on 2013–2022. A random split would let the model peek at candidates from the same MVP race it's predicting.</li>
+        </ul>
+        <figure><div class="frame"><img src="mvp-correlation.png" alt="Horizontal bar chart of each stat's correlation with MVP vote share. VORP, win shares, WS per 48, and PER are highest, around 0.6; points per game is lower, around 0.43." loading="lazy"></div>
+          <figcaption>Advanced stats line up with MVP voting more than points do</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap two-col">
+      <div><h2>Player types</h2></div>
+      <div>
+        <p>Before looking at any voting results, I used K-Means clustering on player stats to see if MVP candidates fall into natural groups. They split into four types.</p>
+        <figure><div class="frame"><img src="mvp-clusters.png" alt="Scatter plot of MVP vote-getters reduced to two dimensions with PCA, colored into four overlapping clusters: dominant bigs, supporting frontcourt, playmaking guards, and high-usage scorers." loading="lazy"></div>
+          <figcaption>Four overlapping player types among MVP vote-getters (K-Means, k = 4)</figcaption></figure>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Player type</th><th>Vote-getters</th><th>MVPs</th><th>Win rate</th></tr></thead>
+          <tbody>
+            <tr><td>High-usage scorers</td><td>267</td><td>23</td><td>8.6%</td></tr>
+            <tr><td>Dominant bigs</td><td>150</td><td>14</td><td class="hl">9.3%</td></tr>
+            <tr><td>Playmaking guards</td><td>165</td><td>6</td><td>3.6%</td></tr>
+            <tr><td>Supporting frontcourt</td><td>105</td><td>0</td><td>0.0%</td></tr>
+          </tbody></table></div>
+        <p>Even without voting data, the pattern is clear. Voters reward the player the offense runs through. Good players on good teams who aren't the main option never won.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap two-col">
+      <div><h2>Results</h2></div>
+      <div>
+        <p>I trained three regression models on vote share and one classifier on whether a player finished top 3.</p>
+        <figure><div class="frame"><img src="mvp-r2.png" alt="Grouped bar chart of train and test R squared. Linear: 0.56 train, 0.58 test. Polynomial with all features: 0.82 train, 0.16 test. Polynomial with six key features: 0.63 train, 0.72 test." loading="lazy"></div>
+          <figcaption>Train vs. test R² for each regression model</figcaption></figure>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Model</th><th>Test R²</th><th>MVPs picked (2013–2022)</th></tr></thead>
+          <tbody>
+            <tr><td>Linear regression</td><td>0.58</td><td>7 of 10</td></tr>
+            <tr><td>Polynomial, all 21 features</td><td>0.16</td><td>7 of 10</td></tr>
+            <tr><td>Polynomial, 6 key features</td><td class="hl">0.72</td><td class="hl">9 of 10</td></tr>
+          </tbody></table></div>
+        <ul class="points">
+          <li><strong>Fewer features won.</strong> The polynomial model with every feature overfit badly, scoring 0.82 on training data and 0.16 on test. Cutting it to six stats (win shares, VORP, PER, team win %, points, games played) made it the best model.</li>
+          <li><strong>The only miss was 2019.</strong> The model picked James Harden, who averaged 36 points a game. Giannis Antetokounmpo won with the league's best record. People argued about that one too.</li>
+        </ul>
+        <figure><div class="frame"><img src="mvp-predicted-vs-actual.png" alt="Scatter plot of predicted versus actual vote share for 2013 to 2022. Most points sit near the diagonal. Actual MVPs are orange in the upper right. Stephen Curry 2016 is predicted near 1.4, and Giannis Antetokounmpo 2019 is labeled as the model's miss." loading="lazy"></div>
+          <figcaption>Predicted vs. actual vote share for the best model, 2013–2022</figcaption></figure>
+        <figure><div class="frame" style="max-width:420px"><img src="mvp-confusion-matrix.png" alt="Confusion matrix for the top 3 classifier: 94 correct not top 3, 6 false top 3, 10 missed top 3, 20 correct top 3." loading="lazy"></div>
+          <figcaption>Top 3 classifier: 88% accurate, but it caught only 20 of 30 real top 3 finishers</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap two-col">
+      <div><h2>What I learned</h2></div>
+      <div>
+        <ul class="points">
+          <li><strong>MVP voting is predictable, but not from points alone.</strong> Win shares, VORP, and PER matter more, and team success matters a lot. A great season on a bad team almost never wins.</li>
+          <li><strong>How you frame the problem matters as much as the model.</strong> Predicting vote share instead of yes or no is what made this work.</li>
+          <li><strong>A high accuracy number can hide a weak model.</strong> The classifier's 88% accuracy looked good, but its 67% recall on top 3 finishers told the real story.</li>
+        </ul>
+        <div class="callout"><p><strong>Limitations:</strong> some predictions go over 1.0 (Curry's unanimous 2016 season was predicted at about 1.4) because linear models don't know vote share caps at 1. Stats also can't capture storylines or voter fatigue. The data stops at 2022, so adding newer seasons is the next step.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap two-col">
+      <div><h2>Full notebook</h2></div>
+      <div><div class="docs"><article class="doc">
+          <header><strong>Predicting the NBA MVP with Machine Learning</strong>
+            <div class="cta-row">
+              <a class="btn primary" href="https://colab.research.google.com/github/bencotton152/BenCottonPortfolio/blob/main/nba-mvp-prediction.ipynb" target="_blank" rel="noopener">Open in Colab ↗</a>
+              <a class="btn" href="https://github.com/bencotton152/BenCottonPortfolio/blob/main/nba-mvp-prediction.ipynb" target="_blank" rel="noopener">View on GitHub ↗</a>
+              <a class="btn" href="nba_mvp_1980_2022.csv" download>Dataset (CSV)</a>
+            </div>
+          </header>
+          <p class="muted" style="padding:16px;margin:0">The notebook walks through every step with code and explanations: class imbalance, histograms and outliers, imputation, encoding, correlation, clustering, the train/test split, and all four models.</p>
+        </article></div></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap next"><a class="right" href="nfl-draft-trajectories.html"><span>Next →</span><strong>NFL Draft Trajectories</strong></a></div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <span class="slate">© 2026 Benjamin Cotton</span>
+    <a class="slate" href="index.html#contact">Contact →</a>
+  </div>
+</footer>
+</body>
+</html>
